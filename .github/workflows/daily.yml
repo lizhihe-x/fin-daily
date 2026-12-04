@@ -1,17 +1,15 @@
 name: daily-fin-digest
 
 on:
-  # GitHub 的定时器不保证准点（可能延迟几分钟到数小时），
-  # 因此这里设置多个补偿触发点：08:00~09:45 之间每 15 分钟尝试一次，
-  # 配合 main.py 的"当天已出报则跳过"守卫，最早成功的那次生效，不会重复推送。
-  schedule:
-    - cron: "0 0 * * *"      # 08:00 北京时间（正点）
-    - cron: "20 0 * * *"     # 08:20
-    - cron: "40 0 * * *"     # 08:40
-    - cron: "0 1 * * *"      # 09:00
-    - cron: "20 1 * * *"     # 09:20
-    - cron: "40 1 * * *"     # 09:40
-  workflow_dispatch: {}    # 手动触发（不受守卫限制，可随时补发）
+  # 定时触发由外部 cron-job.org 每天 08:00 调用 workflow_dispatch 完成（精准到分钟）。
+  # GitHub 自带的 schedule 已移除：它的实际延迟可达数小时，
+  # 会在凌晨/清晨抢先触发一次，造成"一天两次推送"。
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "强制重发（当天已推送过也重新生成并推送）"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -32,6 +30,7 @@ jobs:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1' }}
           LLM_MODEL: ${{ vars.LLM_MODEL || 'qwen3.7-max' }}
           LLM_MAX_TOKENS: "2200"
+          FORCE_RUN: ${{ inputs.force }}
         run: python main.py
       - name: 存档日报到仓库
         run: |
