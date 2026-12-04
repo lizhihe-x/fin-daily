@@ -38,8 +38,13 @@ def main():
 
     # 幂等守卫：定时任务可能被触发多次（补偿延迟），当天已经出过报就不再重复推送
     path = os.path.join("reports", now.strftime("%Y-%m-%d") + ".md")
-    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and os.path.exists(path):
-        print("今日日报已存在（%s），跳过本次，避免重复推送" % path)
+    # 去重守卫：同一天已经生成过日报就跳过（防止重复推送）
+    # 需要强制重发生成时，在 Actions 里手动运行并勾选 force
+    event = os.environ.get("GITHUB_EVENT_NAME", "")
+    force = os.environ.get("FORCE_RUN", "").lower() in ("1", "true", "yes")
+    if event and not force and os.path.exists(path):
+        print("今日日报已存在（%s），跳过本次，避免重复推送。如需强制重发，请勾选 force 运行。" % path)
+        return
         return
 
     print("[1/3] 抓取新闻 ...")
