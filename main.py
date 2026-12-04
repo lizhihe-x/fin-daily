@@ -42,15 +42,9 @@ def main():
     # 需要强制重发生成时，在 Actions 里手动运行并勾选 force
     event = os.environ.get("GITHUB_EVENT_NAME", "")
     force = os.environ.get("FORCE_RUN", "").lower() in ("1", "true", "yes")
-    if event and not force:
-        if os.path.exists(path):
-            print("今日日报已存在（%s），跳过本次，避免重复推送。如需强制重发，请勾选 force 运行。" % path)
-            return
-        # GitHub 自带的定时（schedule）延迟极不稳定，常被推迟到凌晨或下午。
-        # 只允许它在 08:00~09:59 之间执行，其他时段一律跳过，避免错时推送。
-        if event == "schedule" and not (8 <= now.hour <= 9):
-            print("定时事件在非推送时段（%s）触发，跳过。正式推送由外部定时器 08:00 触发。" % now.strftime("%H:%M"))
-            return
+    if event and not force and os.path.exists(path):
+        print("今日日报已存在（%s），跳过本次，避免重复推送。如需强制重发，请勾选 force 运行。" % path)
+        return
         return
 
     print("[1/3] 抓取新闻 ...")
